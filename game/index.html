@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Star Catcher — catch the falling stars</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="720" height="1280"></canvas>
+
+  <div id="hud">
+    <div class="hud-box"><span class="hud-label">SCORE</span><span id="score">0</span></div>
+    <div class="hud-box"><span class="hud-label">COMBO</span><span id="combo">COMBO —</span></div>
+    <div class="hud-box"><span class="hud-label">TIME</span><span id="time">30</span></div>
+  </div>
+  <div id="timebar-wrap"><div id="timebar"></div></div>
+
+  <div id="start-screen" class="overlay">
+    <h1>⭐ STAR CATCHER</h1>
+    <p class="tagline">Golden stars fall from the night sky.<br>Catch them by clicking!</p>
+    <p class="rules">30 seconds · 10 points a star<br>5 catches in a row = next star worth 20<br>A star on the ground breaks your combo</p>
+    <button id="start-btn">▶ MULAI</button>
+    <p class="hint">Left mouse click only — no keyboard</p>
+  </div>
+
+  <div id="over-screen" class="overlay hidden">
+    <h1>WAKTU HABIS!</h1>
+    <p class="tagline">Your final score</p>
+    <p id="final-score">0</p>
+    <p class="rules">Best score: <span id="best-score">0</span></p>
+    <button id="again-btn">↻ MAIN LAGI</button>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
