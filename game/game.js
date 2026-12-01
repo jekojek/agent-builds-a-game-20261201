@@ -1,6 +1,6 @@
 // Star Catcher — a tiny browser game built from ONE prompt.
 // Golden stars fall from the night sky. Catch them by clicking.
-// 30 seconds, 10 points a star, every 5th catch in a row doubles to 20.
+// 30 seconds, 10 points a star, every 5 catches in a row doubles the NEXT star to 20.
 // A star that hits the ground breaks the combo. Click only — no keyboard.
 (function () {
   'use strict';
@@ -31,6 +31,7 @@
   var spawnTimer = 0;
   var elapsed = 0;
   var lastTs = 0;
+  var startTime = 0;            // wall-clock start, drives the 30s timer
 
   // Seeded background stars (static, drawn once per frame from the same list).
   var bgStars = [];
@@ -76,21 +77,28 @@
     });
   }
 
+  // Displayed x of a star (base x + sway) — one source of truth for
+  // rendering, hit-test and effects, so a click lands where the star is drawn.
+  function displayX(s) { return s.x + Math.sin(elapsed * 2 + s.phase) * 22; }
+
   function catchStar(star, idx) {
     stars.splice(idx, 1);
     combo += 1;
     var points = 10;
-    var doubled = (combo % 5 === 0);
+    // Prompt: every 5 catches in a row doubles the NEXT star to 20 —
+    // so the 6th, 11th, 16th... consecutive catch is doubled, not the 5th.
+    var doubled = (combo > 1 && (combo - 1) % 5 === 0);
     if (doubled) points = 20;
     score += points;
-    burst(star.x, star.y);
-    popup(star.x, star.y, '+' + points + (doubled ? '  COMBO x2!' : ''));
+    var dx = displayX(star);
+    burst(dx, star.y);
+    popup(dx, star.y, '+' + points + (doubled ? '  COMBO x2!' : ''));
     updateHud();
   }
 
   function missStar(star) {
     combo = 0;                    // a star on the ground breaks the combo
-    flashGround(star.x);
+    flashGround(displayX(star));
     updateHud();
   }
 
@@ -104,12 +112,15 @@
 
   function startGame() {
     score = 0; combo = 0; timeLeft = GAME_SECONDS; elapsed = 0;
+    spawnTimer = 0;
     stars.length = 0; particles.length = 0; popups.length = 0;
+    groundFlashes.length = 0;
     state = 'playing';
     startScreen.classList.add('hidden');
     overScreen.classList.add('hidden');
     updateHud();
-    lastTs = performance.now();
+    startTime = performance.now();
+    lastTs = startTime;
     requestAnimationFrame(frame);
   }
 
@@ -139,7 +150,7 @@
     var p = toLogical(ev);
     var bestIdx = -1, bestD = CATCH_RADIUS;
     for (var i = 0; i < stars.length; i++) {
-      var dx = stars[i].x - p.x, dy = stars[i].y - p.y;
+      var dx = displayX(stars[i]) - p.x, dy = stars[i].y - p.y;
       var d = Math.sqrt(dx * dx + dy * dy);
       if (d < bestD) { bestD = d; bestIdx = i; }
     }
@@ -184,8 +195,7 @@
   function drawStars(dt) {
     for (var i = 0; i < stars.length; i++) {
       var s = stars[i];
-      var sway = Math.sin(elapsed * 2 + s.phase) * 22;
-      var x = s.x + sway;
+      var x = displayX(s);
       ctx.save();
       ctx.shadowColor = '#ffd34d';
       ctx.shadowBlur = 22;
@@ -204,8 +214,9 @@
     if (state !== 'playing') return;
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
-    elapsed += dt;
-    timeLeft = Math.max(0, GAME_SECONDS - elapsed);
+    elapsed += dt;               // sim time (clamped): drives motion + spawn speed
+    // Wall-clock timer: 30 real seconds even if frames stall / tab hides.
+    timeLeft = Math.max(0, GAME_SECONDS - (ts - startTime) / 1000);
 
     spawnTimer += dt;
     if (spawnTimer >= 0.7) { spawnTimer = 0; spawnStar(); }
